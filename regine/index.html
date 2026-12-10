@@ -3,149 +3,692 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Regrooved Music Tools - Regroovelizer (Logue runtime)">
+    <title>Regroove | RGRV - ReGINE</title>
+    <meta name="description" content="ReGINE is an alternative Logue-compatible runtime for synth and effect units on Android, Raspberry Pi, RP2350 Pico and Logue devices.">
     <meta name="theme-color" content="#CF1A37">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Regroove">
+    <meta name="apple-mobile-web-app-title" content="ReGINE">
     <link rel="manifest" href="../manifest.json">
     <link rel="icon" type="image/svg+xml" href="../favicon.svg">
     <link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
     <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-    <title>ReGINE (Logue runtime)</title>
-    <link rel="stylesheet" href="../styles.css">
     <style>
-        .pico-compare {
+        /* Follows the shared Regroove tool styles: crimson banner, dark panels,
+           uppercase micro labels, blue section titles, mono for identifiers. */
+
+        :root {
+            color-scheme: dark;
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #1a1a1a;
+            --bg-tertiary: #2a2a2a;
+            --bg-deep: #0f0f0f;
+            --accent: #CF1A37;
+            --accent-dim: #a01528;
+            --blue: #0066FF;
+            --text-primary: #ffffff;
+            --text-secondary: #aaaaaa;
+            --text-muted: #666666;
+            --border: #333333;
+            --border-soft: #262626;
+            --shadow: rgba(207, 26, 55, 0.3);
+            --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background:
+                radial-gradient(circle at 50% -30%, rgba(207, 26, 55, 0.12), transparent 45%),
+                var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.55;
+        }
+
+        a {
+            color: inherit;
+        }
+
+        /* Top banner ------------------------------------------------------- */
+
+        .top-banner {
+            background: var(--accent);
+            height: 48px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 0 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .banner-logo {
+            flex: 1;
+            height: 48px;
+            background-image: url('./regine-header-white.png');
+            background-repeat: no-repeat;
+            background-position: left center;
+            background-size: contain;
+        }
+
+        .banner-sub {
+            font-size: 0.75em;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #e8b4bd;
+            white-space: nowrap;
+        }
+
+        /* Layout ----------------------------------------------------------- */
+
+        .container {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 28px 20px 40px;
+            display: grid;
+            gap: 20px;
+        }
+
+        .section {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 22px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+        }
+
+        .section-title {
+            color: var(--blue);
+            text-transform: uppercase;
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
+            margin-bottom: 16px;
+        }
+
+        .section-lede {
+            color: var(--text-secondary);
+            font-size: 13px;
+            max-width: 76ch;
+            margin-bottom: 14px;
+        }
+
+        /* Hero ------------------------------------------------------------- */
+
+        .hero {
+            display: grid;
+            grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+            gap: 26px;
+            align-items: start;
+            padding: 30px;
+        }
+
+        .eyebrow {
+            color: var(--accent);
+            font-size: 10.5px;
+            font-weight: bold;
+            letter-spacing: 1.6px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .hero h1 {
+            font-size: clamp(1.8rem, 4vw, 2.6rem);
+            line-height: 1.1;
+            letter-spacing: -0.5px;
+            margin-bottom: 14px;
+        }
+
+        .lede {
+            color: var(--text-secondary);
+            font-size: 15px;
+            max-width: 56ch;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .button {
+            display: inline-block;
+            padding: 11px 16px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            color: var(--text-primary);
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            text-decoration: none;
+            transition: background 0.15s, border-color 0.15s;
+        }
+
+        .button:hover {
+            background: #3a3a3a;
+            border-color: #4a4a4a;
+        }
+
+        .button.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .button.primary:hover {
+            background: #e01f3d;
+            border-color: #e01f3d;
+        }
+
+        .hero-panel {
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 18px;
+        }
+
+        .panel-title {
+            color: var(--text-muted);
+            font-size: 10px;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        .steps {
+            display: grid;
+            gap: 10px;
+            list-style: none;
+            margin-bottom: 16px;
+        }
+
+        .steps li {
+            display: grid;
+            grid-template-columns: 24px minmax(0, 1fr);
+            gap: 10px;
+            align-items: start;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-soft);
+        }
+
+        .steps li:last-child {
+            border-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .step-key {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-deep);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            color: var(--accent);
+            font-family: var(--mono);
+            font-size: 10px;
+        }
+
+        .step-name {
+            display: block;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+
+        .step-desc {
+            display: block;
+            color: var(--text-secondary);
+            font-size: 11.5px;
+        }
+
+        .spec-list {
+            display: grid;
+            gap: 6px;
+            border-top: 1px solid var(--border);
+            padding-top: 12px;
+        }
+
+        .spec-list div {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            color: var(--text-muted);
+            font-size: 10.5px;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+        }
+
+        .spec-list strong {
+            color: var(--text-primary);
+            font-family: var(--mono);
+            font-size: 11px;
+            font-weight: normal;
+            letter-spacing: 0;
+            text-transform: none;
+        }
+
+        /* Cards ------------------------------------------------------------ */
+
+        .cards {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
             gap: 12px;
         }
 
-        .pico-compare-card {
-            display: block;
+        .card {
             background: var(--bg-primary);
-            border: 1px solid #262626;
+            border: 1px solid var(--border-soft);
             border-radius: 4px;
-            padding: 18px;
-            color: var(--text-primary);
-            text-decoration: none;
+            padding: 16px;
             transition: border-color 0.15s;
         }
 
-        .pico-compare-card:hover {
+        .card:hover {
             border-color: rgba(207, 26, 55, 0.6);
+        }
+
+        a.card {
+            display: block;
+            color: inherit;
             text-decoration: none;
         }
 
-        .pico-compare-label {
+        .card-label {
             color: var(--accent);
-            font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+            font-family: var(--mono);
             font-size: 10px;
             letter-spacing: 1.2px;
             text-transform: uppercase;
             margin-bottom: 6px;
         }
 
-        .pico-compare-card h3 {
-            color: var(--text-primary);
+        .card h3 {
             font-size: 14px;
             margin-bottom: 6px;
         }
 
-        .pico-compare-card p {
+        .card p {
             color: var(--text-secondary);
             font-size: 12.5px;
-            line-height: 1.55;
-            margin: 0;
         }
 
-        @media (max-width: 700px) {
-            .pico-compare {
-                grid-template-columns: 1fr;
+        /* Split ------------------------------------------------------------ */
+
+        .split {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .split h3 {
+            font-size: 14px;
+            margin-bottom: 6px;
+        }
+
+        .split p {
+            color: var(--text-secondary);
+            font-size: 12.5px;
+        }
+
+        .split p + p {
+            margin-top: 10px;
+        }
+
+        /* CTA band --------------------------------------------------------- */
+
+        .cta-band {
+            display: grid;
+            grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.6fr);
+            gap: 24px;
+            align-items: center;
+            padding: 30px;
+        }
+
+        .cta-band h2 {
+            font-size: clamp(1.5rem, 3vw, 2rem);
+            margin-bottom: 8px;
+        }
+
+        .cta-band p {
+            color: var(--text-secondary);
+            font-size: 13px;
+            max-width: 62ch;
+        }
+
+        .cta-actions {
+            display: grid;
+            gap: 10px;
+        }
+
+        .cta-actions .button {
+            text-align: center;
+        }
+
+        /* Footer ----------------------------------------------------------- */
+
+        footer {
+            margin-top: 6px;
+            padding: 22px 20px 30px;
+            background: var(--bg-deep);
+            border-top: 1px solid var(--border);
+        }
+
+        .footer-inner {
+            max-width: 1120px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 16px;
+            align-items: start;
+        }
+
+        .footer-mark {
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .footer-mark span {
+            color: var(--accent);
+        }
+
+        .footer-inner p {
+            margin-top: 4px;
+            color: var(--text-muted);
+            font-size: 11px;
+        }
+
+        .footer-nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 18px;
+            font-size: 11px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .footer-nav a {
+            color: var(--text-secondary);
+            text-decoration: none;
+        }
+
+        .footer-nav a:hover {
+            color: var(--accent);
+        }
+
+        .tiny {
+            max-width: 1120px;
+            margin: 16px auto 0;
+            color: #555;
+            font-size: 10px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        /* Responsive ------------------------------------------------------- */
+
+        @media (max-width: 820px) {
+            .hero,
+            .split,
+            .cta-band {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+
+        @media (max-width: 620px) {
+            .top-banner {
+                gap: 10px;
+                padding: 0 14px;
+            }
+
+            .banner-logo {
+                background-size: contain;
+            }
+
+            .banner-sub {
+                display: none;
+            }
+
+            .container {
+                padding: 16px 14px 30px;
+            }
+
+            .section,
+            .hero,
+            .cta-band {
+                padding: 16px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                transition: none !important;
             }
         }
     </style>
 </head>
-<body class="index-page">
-    <div class="top-banner">
-        <div class="banner-title" style="background-image: url('./regine-header-white.png'); background-repeat: no-repeat; height: 48px; width: 210px;"></div>
-    </div>
-    <div class="content-wrapper">
-        <div class="container">
+<body>
+    <header class="top-banner">
+        <div class="banner-logo" role="img" aria-label="ReGINE"></div>
+        <div class="banner-sub">Logue runtime</div>
+    </header>
 
-            <div class="content-grid">
-                <div class="info-box">
-                    <p>
-			ReGINE is an alternative Logue-compatible runtime that is compatible with logue v1l; Prologue/NTS-1/Minilogue, logue v2; NTS-1 mkII and NTS-3, and drumlogue synth and microKORG2 oscillator and effect units. What was mostly created to provide an alternative test platform, is now a functional implementation that even allows logue v1, and NTS-2 mkII to run on the drumlogue and microKORG2 or even <a href="//apps.rgrv.nl/logue-unit-convert">convert NTS-1 to NTS1 mkII</a>.
-                    </p>
+    <main class="container">
+        <section class="section hero">
+            <div>
+                <p class="eyebrow">ReGINE · Logue-compatible runtime</p>
+                <h1>One runtime.<br>Every logue unit.</h1>
+                <p class="lede">
+                    ReGINE is an alternative logue-compatible runtime. It runs synth
+                    and effect units across logue v1, logue v2, drumlogue and
+                    microKORG2, on Android, Raspberry Pi and the RP2350 Pico. It is
+                    the engine behind NT Synth, ReGINE Pico, ReDRUM and FireTracker Pico.
+                </p>
+            </div>
+
+            <aside class="hero-panel">
+                <p class="panel-title">At a glance</p>
+                <ol class="steps">
+                    <li>
+                        <span class="step-key">1</span>
+                        <div>
+                            <span class="step-name">Units</span>
+                            <span class="step-desc">Logue synth and effect units</span>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="step-key">2</span>
+                        <div>
+                            <span class="step-name">Runtime</span>
+                            <span class="step-desc">ReGINE on your hardware</span>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="step-key">3</span>
+                        <div>
+                            <span class="step-name">Machines</span>
+                            <span class="step-desc">The drumlogue, microKORG2, the Pico line and more</span>
+                        </div>
+                    </li>
+                </ol>
                 </div>
+            </aside>
+        </section>
+
+        <section class="section cta-band">
+            <div>
+                <h2>Get ReGINE for your machine.</h2>
+                <p>
+                    ReGINE Play runs on Android and Raspberry Pi. The same runtime is
+                    the engine behind the Pico line.
+                </p>
             </div>
-
-            <div class="launcher-grid">
-
-               <a href="//itchio.rgrv.nl/regroovelizer" class="launcher-card" style="text-decoration: none;">
-                    <div class="launcher-card-content">
-                        <span class="launcher-icon"></span>
-                        <div class="launcher-title">ReGINE Play<br/>(Android arm32)</div>
-                        <div class="launcher-description">Logue-compatible Runtime for Android devices (arm32)</div>
-                    </div>
-               </a>
-
-               <a href="//itchio.rgrv.nl/regroovelizer-raspi" class="launcher-card" style="text-decoration: none;">
-                    <div class="launcher-card-content">
-                        <span class="launcher-icon"></span>
-                        <div class="launcher-title">ReGINE Play<br/>(RaspberryPi)</div>
-                        <div class="launcher-description">Logue-compatible runtime for RaspberryPi (arm32)</div>
-                    </div>
-               </a>
-
-               <a href="//itch.io/c/7637627/regine" class="launcher-card" style="text-decoration: none;">
-                    <div class="launcher-card-content">
-                        <span class="launcher-icon"></span>
-                        <div class="launcher-title">ReGINE collection</div>
-                        <div class="launcher-description">Logue-compatible runtime alternative, on itch.io</div>
-                    </div>
-               </a>
-    
-               <!--<a href="//payhip.rgrv.nl/b/KqEkY" class="launcher-card" style="text-decoration: none;">
-                    <div class="launcher-card-content">
-                        <span class="launcher-icon"></span>
-                        <div class="launcher-title">NTHost Device bundle<br/>(Drumlogue)</div>
-                        <div class="launcher-description">Logue runtime alternative, on payhip</div>
-                    </div>
-               </a>
-    
-               <a href="//payhip.rgrv.nl/b/S6nrE" class="launcher-card" style="text-decoration: none;">
-                    <div class="launcher-card-content">
-                        <span class="launcher-icon"></span>
-                        <div class="launcher-title">NTHost DEvice bundle<br/>(MicroKorg2)</div>
-                        <div class="launcher-description">Logue runtime alternative, on payhip</div>
-                    </div>
-               </a>-->
-    
+            <div class="cta-actions">
+                <a class="button primary" href="https://itch.io/c/7637627/regine" target="_blank" rel="noopener noreferrer">ReGINE collection</a>
+                <a class="button" href="https://itchio.rgrv.nl/regroovelizer" target="_blank" rel="noopener noreferrer">Android arm32</a>
+                <a class="button" href="https://itchio.rgrv.nl/regroovelizer-raspi" target="_blank" rel="noopener noreferrer">Raspberry Pi</a>
+                <a class="button" href="#pico">Meet the Pico machines</a>
             </div>
+        </section>
 
-            <div class="section-title" style="margin-top: 30px;">Pico machines</div>
+        <section class="section">
+            <h2 class="section-title">What it runs</h2>
+            <p class="section-lede">
+                One runtime for the Logue unit families. Host oscillator, modulation,
+                delay, reverb and master effect units on the same engine.
+            </p>
+            <div class="cards">
+                <article class="card">
+                    <p class="card-label">logue v1</p>
+                    <h3>Prologue, NTS-1 and Minilogue</h3>
+                    <p>Run logue v1 synth and effect units on a supported host.</p>
+                </article>
+                <article class="card">
+                    <p class="card-label">logue v2</p>
+                    <h3>NTS-1 mkII and NTS-3</h3>
+                    <p>Host NTS-1 mkII and NTS-3 units, including the newer effect types.</p>
+                </article>
+                <article class="card">
+                    <p class="card-label">drumlogue</p>
+                    <h3>Drumlogue units</h3>
+                    <p>Run drumlogue synth and effect units as part of the same runtime.</p>
+                </article>
+                <article class="card">
+                    <p class="card-label">microKORG2</p>
+                    <h3>microKORG2 units</h3>
+                    <p>Host microKORG2 oscillator and effect units alongside the rest of the line.</p>
+                </article>
+            </div>
+        </section>
 
-            <div class="pico-compare">
-                <a class="pico-compare-card" href="https://rgrv.nl/repico/">
-                    <p class="pico-compare-label">ReGINE NT Pico</p>
+        <section class="section">
+            <h2 class="section-title">Where it runs</h2>
+            <div class="cards">
+                <a class="card" href="https://itchio.rgrv.nl/regroovelizer" target="_blank" rel="noopener noreferrer">
+                    <p class="card-label">Android</p>
+                    <h3>ReGINE Play</h3>
+                    <p>Logue-compatible runtime for Android devices (arm32). Load units and play.</p>
+                </a>
+                <a class="card" href="https://itchio.rgrv.nl/regroovelizer-raspi" target="_blank" rel="noopener noreferrer">
+                    <p class="card-label">Raspberry Pi</p>
+                    <h3>ReGINE Play</h3>
+                    <p>Logue-compatible runtime for Raspberry Pi (arm32).</p>
+                </a>
+                <a class="card" href="#pico">
+                    <p class="card-label">RP2350 Pico</p>
+                    <h3>The Pico line</h3>
+                    <p>The same runtime powers ReGINE Pico, ReDRUM and FireTracker.</p>
+                </a>
+            </div>
+        </section>
+
+        <section class="section" id="pico">
+            <h2 class="section-title">The Pico line</h2>
+            <div class="cards">
+                <a class="card" href="https://rgrv.nl/repico/">
+                    <p class="card-label">ReGINE NT Pico</p>
                     <h3>Synth and FX</h3>
                     <p>Sequencer running NTS-1 mkII synth and FX units, with RG1 Piano out of the box, a browser companion.</p>
                 </a>
-                <a class="pico-compare-card" href="https://rgrv.nl/redrum/">
-                    <p class="pico-compare-label">ReGINE DRUM</p>
+                <a class="card" href="https://rgrv.nl/redrum/">
+                    <p class="card-label">ReDRUM</p>
                     <h3>Drums and synths</h3>
                     <p>Sequencer running logue-compatible units, eg. drum machines, synths, sampler and effects. A different unit family for a different job.</p>
                 </a>
-                <a class="pico-compare-card" href="https://rgrv.nl/firetracker/">
-                    <p class="pico-compare-label">FireTracker Pico</p>
+                <a class="card" href="https://rgrv.nl/firetracker/">
+                    <p class="card-label">FireTracker Pico</p>
                     <h3>Tracker and FX</h3>
                     <p>Plays MOD, MED and MMD modules like a GrooveBox, and runs the same ReDRUM MasterFX units on its output.</p>
                 </a>
             </div>
+        </section>
 
+        <section class="section">
+            <h2 class="section-title">Bring your units</h2>
+            <div class="cards">
+                <article class="card">
+                    <p class="card-label">Conversion</p>
+                    <h3>ReGINE PL Conv</h3>
+                    <p>Convert NTS-1 units to NTS-1 mkII with the unit converter.</p>
+                </article>
+                <article class="card">
+                    <p class="card-label">Cross-family</p>
+                    <h3>logue v1 on new hardware</h3>
+                    <p>Logue v1 units can run on the drumlogue and microKORG2, opening the older library to newer machines.</p>
+                </article>
+                <article class="card">
+                    <p class="card-label">Third-party</p>
+                    <h3>Acid Bass, J6 and more</h3>
+                    <p>Tested with third-party Logue-compatible units, including Acid Bass and J6.</p>
+                </article>
+            </div>
+        </section>
+
+        <section class="section">
+            <h2 class="section-title">Control it your way</h2>
+            <div class="cards">
+                <article class="card">
+                    <p class="card-label">Web UI</p>
+                    <h3>Browser control</h3>
+                    <p>Upload units, edit parameters and play from the browser.</p>
+                </article>
+                <article class="card">
+                    <p class="card-label">Command line</p>
+                    <h3>rgctl</h3>
+                    <p>Switch units, set levels and read device config from a terminal.</p>
+                </article>
+                <article class="card">
+                    <p class="card-label">MIDI</p>
+                    <h3>Play and automate</h3>
+                    <p>Play from a DAW or controller, and automate parameters over MIDI.</p>
+                </article>
+            </div>
+        </section>
+
+        <section class="section">
+            <h2 class="section-title">Independent by design</h2>
+            <div class="split">
+                <div>
+                    <h3>Built from public SDK files</h3>
+                    <p>ReGINE is an independent runtime built from public SDK files, not reverse engineering or disassembly.</p>
+                </div>
+                <div>
+                    <h3>From test platform to runtime</h3>
+                    <p>It started as an alternative test platform. It is now a functional runtime that runs units across four Logue families.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="footer-inner">
+            <div>
+                <div class="footer-mark">Regroove <span>|</span> RGRV</div>
+                <p>ReGINE - One runtime.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Links">
+                <a href="https://rgrv.nl">rgrv.nl</a>
+                <a href="https://rgrv.nl/repico/">ReGINE Pico</a>
+                <a href="https://rgrv.nl/redrum/">ReDRUM</a>
+                <a href="https://rgrv.nl/firetracker/">FireTracker</a>
+                <a href="https://itchio.rgrv.nl" target="_blank" rel="noopener noreferrer">itch.io</a>
+            </nav>
         </div>
-    </div>
+    </footer>
 </body>
 </html>
