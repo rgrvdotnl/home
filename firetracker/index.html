@@ -1,3 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
 <head>
-  <meta http-equiv="refresh" content="0;URL='//itchio.rgrv.nl/firetracker-pico'">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Regroove | RGRV - FireTracker Pico</title>
+    <meta name="description" content="FireTracker Pico turns a Raspberry Pi Pico RP2350 and an AKAI Fire into a standalone MOD, MED and MMD module player.">
+    <meta name="theme-color" content="#CF1A37">
+    <style>
+        /* Follows the shared Regroove tool styles: crimson banner, dark panels,
+           uppercase micro labels, blue section titles, mono for identifiers. */
+
+        :root {
+            color-scheme: dark;
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #1a1a1a;
+            --bg-tertiary: #2a2a2a;
+            --bg-deep: #0f0f0f;
+            --accent: #CF1A37;
+            --accent-dim: #a01528;
+            --blue: #0066FF;
+            --text-primary: #ffffff;
+            --text-secondary: #aaaaaa;
+            --text-muted: #666666;
+            --border: #333333;
+            --border-soft: #262626;
+            --shadow: rgba(207, 26, 55, 0.3);
+            --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background:
+                radial-gradient(circle at 50% -30%, rgba(207, 26, 55, 0.12), transparent 45%),
+                var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.55;
+        }
+
+        a {
+            color: inherit;
+        }
+
+        /* Top banner ------------------------------------------------------- */
+
+        .top-banner {
+            background: var(--accent);
+            height: 48px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 0 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .banner-mark {
+            font-weight: bold;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            line-height: 1;
+            padding-right: 15px;
+            border-right: 2px solid #fff;
+            white-space: nowrap;
+        }
+
+        .banner-mark a {
+            text-decoration: none;
+        }
+
+        .banner-title {
+            flex: 1;
+            font-size: 1.1em;
+            font-weight: bold;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            line-height: 1;
+        }
+
+        .banner-sub {
+            font-size: 0.75em;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #e8b4bd;
+            white-space: nowrap;
+        }
+
+        /* Layout ----------------------------------------------------------- */
+
+        .container {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 28px 20px 40px;
+            display: grid;
+            gap: 20px;
+        }
+
+        .section {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 22px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+        }
+
+        .section-title {
+            color: var(--blue);
+            text-transform: uppercase;
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
+            margin-bottom: 16px;
+        }
+
+        .section-lede {
+            color: var(--text-secondary);
+            font-size: 13px;
+            max-width: 76ch;
+            margin-bottom: 14px;
+        }
+
+        /* Hero ------------------------------------------------------------- */
+
+        .hero {
+            display: grid;
+            grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+            gap: 26px;
+            align-items: start;
+            padding: 30px;
+        }
+
+        .eyebrow {
+            color: var(--accent);
+            font-size: 10.5px;
+            font-weight: bold;
+            letter-spacing: 1.6px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .hero h1 {
+            font-size: clamp(1.8rem, 4vw, 2.6rem);
+            line-height: 1.1;
+            letter-spacing: -0.5px;
+            margin-bottom: 14px;
+        }
+
+        .lede {
+            color: var(--text-secondary);
+            font-size: 15px;
+            max-width: 56ch;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .button {
+            display: inline-block;
+            padding: 11px 16px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            color: var(--text-primary);
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            text-decoration: none;
+            transition: background 0.15s, border-color 0.15s;
+        }
+
+        .button:hover {
+            background: #3a3a3a;
+            border-color: #4a4a4a;
+        }
+
+        .button.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .button.primary:hover {
+            background: #e01f3d;
+            border-color: #e01f3d;
+        }
+
+        .hero-panel {
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 18px;
+        }
+
+        .panel-title {
+            color: var(--text-muted);
+            font-size: 10px;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        .steps {
+            display: grid;
+            gap: 10px;
+            list-style: none;
+            margin-bottom: 16px;
+        }
+
+        .steps li {
+            display: grid;
+            grid-template-columns: 24px minmax(0, 1fr);
+            gap: 10px;
+            align-items: start;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-soft);
+        }
+
+        .steps li:last-child {
+            border-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .step-key {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-deep);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            color: var(--accent);
+            font-family: var(--mono);
+            font-size: 10px;
+        }
+
+        .step-name {
+            display: block;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+
+        .step-desc {
+            display: block;
+            color: var(--text-secondary);
+            font-size: 11.5px;
+        }
+
+        .spec-list {
+            display: grid;
+            gap: 6px;
+            border-top: 1px solid var(--border);
+            padding-top: 12px;
+        }
+
+        .spec-list div {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            color: var(--text-muted);
+            font-size: 10.5px;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+        }
+
+        .spec-list strong {
+            color: var(--text-primary);
+            font-family: var(--mono);
+            font-size: 11px;
+            font-weight: normal;
+            letter-spacing: 0;
+            text-transform: none;
+        }
+
+        /* Cards ------------------------------------------------------------ */
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+        }
+
+        .card {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-soft);
+            border-radius: 4px;
+            padding: 16px;
+            transition: border-color 0.15s;
+        }
+
+        .card:hover {
+            border-color: rgba(207, 26, 55, 0.6);
+        }
+
+        .card-label {
+            color: var(--accent);
+            font-family: var(--mono);
+            font-size: 10px;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+
+        .card h3 {
+            font-size: 14px;
+            margin-bottom: 6px;
+        }
+
+        .card p {
+            color: var(--text-secondary);
+            font-size: 12.5px;
+        }
+
+        /* Split ------------------------------------------------------------ */
+
+        .split {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .split h3 {
+            font-size: 14px;
+            margin-bottom: 6px;
+        }
+
+        .split p {
+            color: var(--text-secondary);
+            font-size: 12.5px;
+        }
+
+        .split p + p {
+            margin-top: 10px;
+        }
+
+        /* CTA band --------------------------------------------------------- */
+
+        .cta-band {
+            display: grid;
+            grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.6fr);
+            gap: 24px;
+            align-items: center;
+            padding: 30px;
+        }
+
+        .cta-band h2 {
+            font-size: clamp(1.5rem, 3vw, 2rem);
+            margin-bottom: 8px;
+        }
+
+        .cta-band p {
+            color: var(--text-secondary);
+            font-size: 13px;
+            max-width: 62ch;
+        }
+
+        .cta-actions {
+            display: grid;
+            gap: 10px;
+        }
+
+        .cta-actions .button {
+            text-align: center;
+        }
+
+        /* Footer ----------------------------------------------------------- */
+
+        footer {
+            margin-top: 6px;
+            padding: 22px 20px 30px;
+            background: var(--bg-deep);
+            border-top: 1px solid var(--border);
+        }
+
+        .footer-inner {
+            max-width: 1120px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 16px;
+            align-items: start;
+        }
+
+        .footer-mark {
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .footer-mark span {
+            color: var(--accent);
+        }
+
+        .footer-inner p {
+            margin-top: 4px;
+            color: var(--text-muted);
+            font-size: 11px;
+        }
+
+        .footer-nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 18px;
+            font-size: 11px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .footer-nav a {
+            color: var(--text-secondary);
+            text-decoration: none;
+        }
+
+        .footer-nav a:hover {
+            color: var(--accent);
+        }
+
+        .tiny {
+            max-width: 1120px;
+            margin: 16px auto 0;
+            color: #555;
+            font-size: 10px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        /* Responsive ------------------------------------------------------- */
+
+        @media (max-width: 820px) {
+            .hero,
+            .split,
+            .cta-band {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+
+        @media (max-width: 620px) {
+            .top-banner {
+                gap: 10px;
+                padding: 0 14px;
+            }
+
+            .banner-mark {
+                padding-right: 10px;
+            }
+
+            .banner-title {
+                font-size: 0.82em;
+                letter-spacing: 1px;
+            }
+
+            .banner-sub {
+                display: none;
+            }
+
+            .container {
+                padding: 16px 14px 30px;
+            }
+
+            .section,
+            .hero,
+            .cta-band {
+                padding: 16px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                transition: none !important;
+            }
+        }
+    </style>
 </head>
+<body>
+    <header class="top-banner">
+        <div class="banner-mark"><a href="https://rgrv.nl">Regroove</a></div>
+        <div class="banner-title">FireTracker</div>
+        <div class="banner-sub"></div>
+    </header>
+
+    <main class="container">
+        <section class="section hero">
+            <div>
+                <p class="eyebrow">FireTracker Pico · tracker and module player</p>
+                <h1>A tracker in your pocket.</h1>
+                <p class="lede">
+                    FireTracker Pico turns a Raspberry Pi Pico RP2350 and an AKAI
+                    Fire into a standalone tracker. Load MOD, MED and MMD modules
+                    from an SD card, play them through a PCM5122, and finish the mix
+                    with the same MasterFX units as ReDRUM.
+                </p>
+            </div>
+
+            <aside class="hero-panel">
+                <p class="panel-title">At a glance</p>
+                <ol class="steps">
+                    <li>
+                        <span class="step-key">1</span>
+                        <div>
+                            <span class="step-name">AKAI Fire</span>
+                            <span class="step-desc">Pads, encoders and OLED</span>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="step-key">2</span>
+                        <div>
+                            <span class="step-name">SD card</span>
+                            <span class="step-desc">Modules in /Modules</span>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="step-key">3</span>
+                        <div>
+                            <span class="step-name">PCM5122</span>
+                            <span class="step-desc">Stereo output over I2S</span>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="step-key">4</span>
+                        <div>
+                            <span class="step-name">USB MIDI</span>
+                            <span class="step-desc">Notes, Program Change and transport</span>
+                        </div>
+                    </li>
+                </ol>
+            </aside>
+        </section>
+
+        <section class="section cta-band">
+            <div>
+                <p class="eyebrow">Regroove | RGRV</p>
+                <h2>Get FireTracker and load your modules.</h2>
+                <p>
+                    FireTracker Pico firmware is available on itch.io. It shares the
+                    MasterFX units with ReDRUM, and the web remote makes it easy to
+                    load modules from a browser.
+                </p>
+            </div>
+            <div class="cta-actions">
+                <a class="button primary" href="https://itchio.rgrv.nl/firetracker-pico" target="_blank" rel="noopener noreferrer">FireTracker Pico on itch.io</a>
+                <a class="button" href="https://rgrv.nl/redrum/">Meet ReDRUM</a>
+            </div>
+        </section>
+
+        <section class="section" id="modules">
+            <h2 class="section-title">Your module library</h2>
+            <p class="section-lede">
+                FireTracker Pico plays the tracker modules you already have. Copy
+                them to the SD card, open the browser and load one with the Fire.
+            </p>
+            <div class="cards">
+                <article class="card">
+                    <p class="card-label">Formats</p>
+                    <h3>MOD, MED and MMD</h3>
+                    <p>Reads MOD, MED and MMD files, including MMD1, MMD2 and MMD3. The format is detected from the file content, not the extension.</p>
+                </article>
+                <article class="card">
+                    <p class="card-label">Storage</p>
+                    <h3>SD card library</h3>
+                    <p>Copy modules to a /Modules folder on a FAT32 card. The list is scanned at boot and holds up to 256 files.</p>
+                </article>
+                <article class="card">
+                    <p class="card-label">Browser</p>
+                    <h3>Load from the Fire</h3>
+                    <p>Press BROWSER to open the list. The encoder moves the selection, PATTERN up and down jump between alphabetical groups, and SELECT loads the highlighted module.</p>
+                </article>
+                <article class="card">
+                    <p class="card-label">Playback</p>
+                    <h3>No computer needed</h3>
+                    <p>PLAY starts the loaded module and STOP stops it. The OLED shows the module name and load progress, so the Fire is the whole interface.</p>
+                </article>
+            </div>
+        </section>
+
+        <section class="section">
+            <h2 class="section-title">Fire controls</h2>
+            <div class="cards">
+                <article class="card">
+                    <h3>Tracker lanes</h3>
+                    <p>The four lanes show the tracker channels of the module, sixteen rows at a time, and follows the playhead.</p>
+                </article>
+                <article class="card">
+                    <h3>Mute and solo</h3>
+                    <p>Mute or solo any lane from the Fire during play.</p>
+                </article>
+                <article class="card">
+                    <h3>Pads and knob</h3>
+                    <p>Pads select and audition a cell.</p>
+                </article>
+                <article class="card">
+                    <h3>Pattern and song</h3>
+                    <p>PATTERN up and down move through the song orders. The PATTERN button switches between song mode and looping the current pattern.</p>
+                </article>
+            </div>
+        </section>
+
+        <section class="section">
+            <h2 class="section-title">ReDRUM MasterFX</h2>
+            <div class="split">
+                <div>
+                    <h3>The same effects as ReDRUM</h3>
+                    <p>
+                        Drop MasterFX units into /Units/MasterFXs or
+                        /Units/MasterFX on the SD card. FireTracker accepts
+                        .relgunit, .redrmunit and .drmlgunit files, so the ReDRUM
+                        MasterFX units work here too.
+                    </p>
+                    <p>
+                        The selected unit processes the stereo mix. Use the Fire's
+                        MasterFX page to edit its parameters.
+                    </p>
+                </div>
+                <div class="cards" style="grid-template-columns: 1fr;">
+                    <article class="card">
+                        <p class="card-label">Shared library</p>
+                        <h3>Filters, EQ and distortion</h3>
+                        <p>Use the ReDRUM MasterFX units, including the filters, parametric EQ and distortion, on the tracker's output.</p>
+                    </article>
+                    <article class="card">
+                        <p class="card-label">One slot for Live Performance</p>
+                        <h3>One effect with easy and direct access</h3>
+                        <p>Pick the MasterFX unit that suits the module, and swap it without leaving the Fire.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <h2 class="section-title">Connect and control</h2>
+            <div class="cards">
+                <article class="card">
+                    <p class="card-label">USB MIDI</p>
+                    <h3>Play from a keyboard</h3>
+                    <p>Play the current instrument polyphonically over the native USB-C port. Program Change selects the instrument for the notes that follow.</p>
+                </article>
+                <article class="card">
+                    <p class="card-label">Transport</p>
+                    <h3>Sync with a host</h3>
+                    <p>Follow Start, Continue and Stop from a host, or send them from the tracker. The transport source is set on the MIXER page.</p>
+                </article>
+                <article class="card">
+                    <p class="card-label">Web remote</p>
+                    <h3>FT PLAYER</h3>
+                    <p>Load modules and see the pattern grid, order, transport and mutes in the browser. A Fire on the computer can be attached from the page.</p>
+                </article>
+                <article class="card">
+                    <p class="card-label">No lock-in</p>
+                    <h3>Bring your own modules</h3>
+                    <p>Use the module library you already have. MOD, MED and MMD files load straight from the SD card, with no conversion.</p>
+                </article>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="footer-inner">
+            <div>
+                <div class="footer-mark">Regroove <span>|</span> RGRV</div>
+                <p>FireTracker Pico, part of the ReGINE Pico line.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Links">
+                <a href="https://rgrv.nl">rgrv.nl</a>
+                <a href="https://rgrv.nl/redrum/">ReDRUM</a>
+                <a href="https://rgrv.nl/repico/">RePICO</a>
+                <a href="https://itchio.rgrv.nl" target="_blank" rel="noopener noreferrer">itch.io</a>
+            </nav>
+        </div>
+    </footer>
+</body>
+</html>
